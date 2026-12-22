@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101710">
+  <meta name="theme-color" content="#211320">
   <meta name="description" content="Исследуй персонажей, локации и эпизоды вселенной Рика и Морти.">
   <title>Персонажи — Rick & Morty</title>
-  <link rel="preconnect" href="https://rickandmortyapi.com">
-  <link rel="preconnect" href="https://rickandmortyapi.com" crossorigin>
   <link rel="stylesheet" href="./style.css">
+  <script src="./character-data.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="./index.html" aria-label="Rick and Morty — главная">
       <span class="brand-mark" aria-hidden="true">R<span>✦</span>M</span>
-      <span class="brand-name">RICK <i>&</i> MORTY<small>МУЛЬТИВСЕЛЕННАЯ</small></span>
+      <span class="brand-name">RICK <i>&</i> MORTY<small>ЗИМНИЙ СЕЗОН</small></span>
     </a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Открыть меню"><span></span><span></span></button>
     <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
@@ -23,20 +22,18 @@
       <a class="nav-link" href="./locations.html"><span>02</span> Локации</a>
       <a class="nav-link" href="./episodes.html"><span>03</span> Эпизоды</a>
     </nav>
-    <div class="header-tag"><span class="live-dot"></span> ДАННЫЕ ИЗ МУЛЬТИВСЕЛЕННОЙ</div>
+    <div class="header-tag"><span class="live-dot"></span> ЗИМНЯЯ ЭКСПЕДИЦИЯ</div>
   </header>
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-line"></span> БАЗА ДАННЫХ · ЗЕМЛЯ C-137</p>
+        <p class="eyebrow"><span class="eyebrow-line"></span> НОВОГОДНИЙ СПЕЦВЫПУСК · C-137</p>
         <h1>Все персонажи.<br><em>Все измерения.</em></h1>
-        <p class="hero-description">Познакомься с обитателями бесконечной мультивселенной — от обычных землян до межгалактических странников.</p>
+        <p class="hero-description">Новогодняя экспедиция по мультивселенной. Открой каталог героев, миров и приключений Рика и Морти.</p>
         <a class="explore-link" href="#directory">Исследовать каталог <span>↓</span></a>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"><span>R</span></div>
-        <span class="star star-one">✦</span><span class="star star-two">✧</span><span class="star star-three">✦</span>
-        <div class="hero-note"><span>ПЕРЕМЕННЫХ</span><strong>∞</strong><span>ВОЗМОЖНОСТЕЙ</span></div>
+        <img src="./winter-portal.svg" alt="" width="560" height="400" fetchpriority="high">
       </div>
       <div class="hero-index">C-137 <span>///</span> 001</div>
     </section>

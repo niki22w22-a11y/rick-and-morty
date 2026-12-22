@@ -1,70 +1,41 @@
-const type = location.pathname.endsWith("locations.html")
-  ? "location"
-  : "episode";
-const list = document.querySelector("#data-list");
-const count = document.querySelector("#result-count");
-const more = document.querySelector("#load-more");
-const scrollSentinel = document.querySelector("#scroll-sentinel");
-let page = 1;
-let loading = false;
-let failed = false;
-const escapeHtml = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ],
-  );
+const type = location.pathname.endsWith('locations.html') ? 'location' : 'episode';
+const catalog = window.RM_DATA;
+const list = document.querySelector('#data-list');
+const count = document.querySelector('#result-count');
+const more = document.querySelector('#load-more');
+let shown = 0;
 
-function render(items) {
-  const markup = items
-    .map((item) =>
-      type === "location"
-        ? `<article class="data-card"><span class="data-index">#${String(item.id).padStart(3, "0")}</span><small>${escapeHtml(item.type || "НЕИЗВЕСТНЫЙ ТИП")}</small><h3>${escapeHtml(item.name)}</h3><p>Измерение: ${escapeHtml(item.dimension)}</p><p>Жителей в базе: ${item.residents.length}</p></article>`
-        : `<article class="data-card"><span class="data-index">${escapeHtml(item.episode)}</span><small>${escapeHtml(item.air_date || "ДАТА НЕИЗВЕСТНА")}</small><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.air_date)}</p><p>Персонажей: ${item.characters.length}</p></article>`,
-    )
-    .join("");
-  list.insertAdjacentHTML("beforeend", markup);
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+function card(item) {
+  const index = type === 'location' ? `#${String(item.id).padStart(3, '0')}` : item.episode;
+  const label = type === 'location' ? item.type : item.air_date;
+  const details = type === 'location'
+    ? `<p>Измерение: ${escapeHtml(item.dimension || 'Неизвестно')}</p><p>Жителей в базе: ${item.residents.length}</p>`
+    : `<p>Дата выхода: ${escapeHtml(item.air_date)}</p><p>Персонажей: ${item.characterCount}</p>`;
+  return `<article class="data-card"><span class="data-index">${escapeHtml(index)}</span><small>${escapeHtml(label || 'Неизвестно')}</small><h3>${escapeHtml(item.name)}</h3>${details}</article>`;
 }
 
-async function loadPage() {
-  if (loading || !page) return;
-  loading = true;
-  more.disabled = true;
-  more.textContent = "Загружаем...";
-  try {
-    const response = await fetch(
-      `https://rickandmortyapi.com/api/${type}?page=${page}`,
-    );
-    if (!response.ok) throw new Error("Ошибка загрузки данных");
-    const data = await response.json();
-    render(data.results);
-    count.textContent = `${list.children.length} / ${data.info.count}`;
-    page = data.info.next ? page + 1 : null;
-    failed = false;
-    more.hidden = !page;
-  } catch (error) {
-    more.textContent = "Не удалось загрузить — нажмите, чтобы повторить";
-    more.disabled = false;
-    failed = true;
-    loading = false;
-    return;
-  }
-  loading = false;
-  more.disabled = false;
-  more.innerHTML = "Загрузить ещё <span>↓</span>";
+function loadPage() {
+  const items = catalog.slice(shown, shown + 20);
+  list.insertAdjacentHTML('beforeend', items.map(card).join(''));
+  shown += items.length;
+  count.textContent = `${shown} / ${catalog.length}`;
+  more.hidden = shown >= catalog.length;
 }
 
-more.addEventListener("click", loadPage);
-const pageObserver = new IntersectionObserver((entries) => {
-  if (entries.some((entry) => entry.isIntersecting) && !failed) loadPage();
-}, { rootMargin: "500px 0px" });
-pageObserver.observe(scrollSentinel);
-document.querySelector(".menu-toggle").addEventListener("click", (event) => {
+more.addEventListener('click', loadPage);
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting) && shown < catalog.length) loadPage();
+  }, { rootMargin: '250px 0px' });
+  observer.observe(document.querySelector('#scroll-sentinel'));
+}
+document.querySelector('.menu-toggle').addEventListener('click', event => {
   const button = event.currentTarget;
-  const open = button.getAttribute("aria-expanded") === "true";
-  button.setAttribute("aria-expanded", String(!open));
-  document.querySelector(".main-nav").classList.toggle("open", !open);
+  const open = button.getAttribute('aria-expanded') === 'true';
+  button.setAttribute('aria-expanded', String(!open));
+  document.querySelector('.main-nav').classList.toggle('open', !open);
 });
 loadPage();

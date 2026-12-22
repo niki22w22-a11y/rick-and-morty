@@ -1,4 +1,4 @@
-const API = 'https://rickandmortyapi.com/api';
+const catalog = window.RM_DATA;
 const section = document.querySelector('#characters_list');
 const search = document.querySelector('#search');
 const resultCount = document.querySelector('#result-count');
@@ -6,11 +6,10 @@ const totalCount = document.querySelector('#total-count');
 const loadMore = document.querySelector('#load-more');
 const scrollSentinel = document.querySelector('#scroll-sentinel');
 
-let characters = [];
-let nextPage = 1;
+let shown = 0;
+const pageSize = 20;
 let activeStatus = 'all';
 let query = '';
-let loading = false;
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const statusLabel = status => ({ Alive: 'Жив', Dead: 'Погиб', unknown: 'Неизвестно' })[status] || status;
@@ -19,7 +18,7 @@ function card(character) {
   const statusClass = character.status.toLowerCase();
   return `<article class="character-card">
     <div class="card-image-wrap">
-      <img class="card-image" src="${escapeHtml(character.image)}" alt="${escapeHtml(character.name)}" loading="lazy">
+      <img class="card-image" src="${escapeHtml(character.id <= 20 ? `./avatars/${character.id}.jpeg` : character.image)}" alt="${escapeHtml(character.name)}" loading="lazy" decoding="async">
       <span class="card-id">#${String(character.id).padStart(3, '0')}</span>
       <span class="card-status ${statusClass}"><i class="status-dot ${statusClass}"></i>${escapeHtml(statusLabel(character.status))}</span>
     </div>
@@ -35,53 +34,44 @@ function card(character) {
   </article>`;
 }
 
-function render() {
-  const visible = characters.filter(character => {
+function matchingCharacters() {
+  return catalog.filter(character => {
     const matchesStatus = activeStatus === 'all' || character.status === activeStatus;
     const haystack = `${character.name} ${character.species} ${character.location.name} ${character.origin.name}`.toLowerCase();
     return matchesStatus && haystack.includes(query.toLowerCase());
   });
-  section.innerHTML = visible.length ? visible.map(card).join('') : '<div class="empty-state"><span>⌕</span><h3>Никого не нашли</h3><p>Попробуй другое имя или сбрось фильтр.</p></div>';
-  resultCount.textContent = `${visible.length}${characters.length ? ` / ${characters.length}` : ''}`;
-  totalCount.textContent = characters.length || '—';
-  loadMore.hidden = !nextPage || Boolean(query) || activeStatus !== 'all';
 }
 
-async function loadCharacters() {
-  if (!nextPage || loading) return;
-  loading = true;
-  loadMore.disabled = true;
-  loadMore.innerHTML = '<span class="spinner"></span> Загружаем...';
-  try {
-    const response = await fetch(`${API}/character?page=${nextPage}`);
-    if (!response.ok) throw new Error('Не удалось получить данные');
-    const data = await response.json();
-    characters = [...characters, ...data.results];
-    nextPage = data.info.next ? nextPage + 1 : null;
-    render();
-  } catch (error) {
-    section.innerHTML = `<div class="error-state"><h3>Портал пока не открывается</h3><p>${escapeHtml(error.message)}. Проверь подключение и попробуй ещё раз.</p><button class="retry-button" id="retry">Повторить</button></div>`;
-    document.querySelector('#retry')?.addEventListener('click', loadCharacters, { once: true });
-  } finally {
-    loading = false;
-    loadMore.disabled = false;
-    loadMore.innerHTML = 'Загрузить ещё <span>↓</span>';
-    loadMore.hidden = !nextPage || Boolean(query) || activeStatus !== 'all';
-  }
+function loadCharacters() {
+  const matches = matchingCharacters();
+  const batch = matches.slice(shown, shown + pageSize);
+  section.insertAdjacentHTML('beforeend', batch.map(card).join(''));
+  shown += batch.length;
+  resultCount.textContent = `${shown} / ${matches.length}`;
+  totalCount.textContent = catalog.length;
+  loadMore.hidden = shown >= matches.length;
+  if (!matches.length) section.innerHTML = '<div class="empty-state"><span>⌕</span><h3>Никого не нашли</h3><p>Попробуй другое имя или сбрось фильтр.</p></div>';
 }
 
-search.addEventListener('input', event => { query = event.target.value.trim(); render(); });
+function showFiltered() {
+  shown = 0;
+  section.replaceChildren();
+  loadCharacters();
+}
+search.addEventListener('input', event => { query = event.target.value.trim(); showFiltered(); });
 document.querySelectorAll('.filter-chip').forEach(button => button.addEventListener('click', () => {
   document.querySelector('.filter-chip.selected')?.classList.remove('selected');
   button.classList.add('selected');
   activeStatus = button.dataset.status;
-  render();
+  showFiltered();
 }));
 loadMore.addEventListener('click', loadCharacters);
-const pageObserver = new IntersectionObserver(entries => {
-  if (entries.some(entry => entry.isIntersecting) && !query && activeStatus === 'all') loadCharacters();
-}, { rootMargin: '500px 0px' });
-pageObserver.observe(scrollSentinel);
+if ('IntersectionObserver' in window) {
+  const pageObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting) && !loadMore.hidden) loadCharacters();
+  }, { rootMargin: '250px 0px' });
+  pageObserver.observe(scrollSentinel);
+}
 document.querySelector('.menu-toggle').addEventListener('click', event => {
   const button = event.currentTarget;
   const isOpen = button.getAttribute('aria-expanded') === 'true';
@@ -93,4 +83,10 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') { search.blur(); document.querySelector('.main-nav').classList.remove('open'); document.querySelector('.menu-toggle').setAttribute('aria-expanded', 'false'); }
 });
 
+section.addEventListener('error', event => {
+  if (event.target.matches('.card-image') && !event.target.dataset.fallback) {
+    event.target.dataset.fallback = 'true';
+    event.target.src = './avatar-fallback.svg';
+  }
+}, true);
 loadCharacters();
